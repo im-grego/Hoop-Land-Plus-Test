@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.217';
+const APP_VERSION = '0.365.218';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.217';
+const SHOWN_VERSION = '0.365.218';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4180,8 +4180,8 @@ screens.supporter = () => {
         <button class="btn focus" data-act="iconHow" style="margin-top:10px;width:100%"><span class="ico">📲</span> Get the ${esc(APP_ICONS.find(([k]) => k === cur)?.[1] || 'Classic')} Icon</button></fieldset>`
     : `<fieldset class="frame"><legend>☕ Support</legend><p class="note small">Hoop Land Plus is free and always will be. A tip on Ko-fi helps keep it going, and supporters get a ★ Supporter badge, custom app icons, a spot on the Supporters Wall and the <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join" style="color:inherit;text-decoration:underline">Discord</a>.</p>
         <a class="btn focus kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi"><span class="ico">☕</span> Support on Ko-fi</a></fieldset>
-      <fieldset class="frame"><legend>Already Tipped?</legend><p class="note small">Enter the code you were sent (like SUPPORTER-3942). Still waiting on it? It comes by Discord DM, usually within a day.</p>
-        <div class="grid2"><input id="supCode" class="input" placeholder="Your code" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn" data-act="supRedeem">Unlock</button></div></fieldset>`}
+      <fieldset class="frame"><legend>Already Tipped?</legend><p class="note small">Copy and paste the code that was sent to you. If you haven't received it yet, it should be in your DMs within one day.</p>
+        <div class="grid2"><input id="supCode" class="input" placeholder="" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn" data-act="supRedeem">Unlock</button></div></fieldset>`}
       <fieldset class="frame"><legend>Supporters Wall</legend>${!wall ? '<p class="note small muted">Loading…</p>' : wall.length
         ? `<div class="sup-wall">${wall.map(n => `<span class="sup-name">★ ${esc(n)}</span>`).join('')}</div>`
         : '<p class="note small">Nobody here yet. Supporters who want their name on the wall can say so in the Ko-fi message or the Discord.</p>'}
