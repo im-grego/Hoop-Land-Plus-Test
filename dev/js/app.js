@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.209';
+const APP_VERSION = '0.365.210';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.209';
+const SHOWN_VERSION = '0.365.210';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4124,7 +4124,13 @@ const supLabel = () => (supporter?.name ? esc(supporter.name) : `#${supporter?.n
 (async () => {
   await new Promise(r => setTimeout(r, 0));   // after the app has booted
   const m = /[#&]sup=([^&]+)/.exec(location.hash);
-  if (m) { supLinkVisit = true; history.replaceState(history.state, '', location.pathname + location.search); await redeemSupporter(decodeURIComponent(m[1])); go('supporter'); return; }
+  if (m) {
+    supLinkVisit = true; const ic = /[#&]icon=([a-z]+)/.exec(location.hash)?.[1];
+    history.replaceState(history.state, '', location.pathname + location.search);
+    const ok = await redeemSupporter(decodeURIComponent(m[1]), !!ic);
+    if (ok && ic && APP_ICONS.some(([k]) => k === ic)) { try { localStorage.setItem(ICON_KEY, ic); } catch { /* ignore */ } applyAppIcon(); toast('★ Icon ready', 'Now tap Share, then Add to Home Screen.'); }
+    go('supporter'); return;
+  }
   let code = null, seen = null; try { code = localStorage.getItem(SUPPORTER_KEY); seen = localStorage.getItem('hlc:supporter-checked'); } catch { /* none */ }
   code = normCode(code);
   if (!code) return;
@@ -4152,7 +4158,7 @@ screens.supporter = () => {
   layout({
     title: 'Supporters',
     body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you${supporter.name ? `, <b>${esc(supporter.name)}</b>` : ''}! You're supporter <b>#${supporter.num}</b>. Your badge shows on the title screen and next to the version. Your <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join">Discord</a> comes with your code.</p></fieldset>
-      <fieldset class="frame"><legend>App Icon</legend><p class="note small">Pick your home-screen icon. On iPhone, remove Hoop Land Plus from your home screen and add it again (Share → Add to Home Screen) to see it. On Android, it updates with the app or when you reinstall it.</p>
+      <fieldset class="frame"><legend>App Icon</legend><p class="note small">Pick your home-screen icon. On iPhone, tapping one walks you through adding it (your settings and progress come with you). On Android, it updates with the app or when you reinstall it.</p>
         <div class="icon-pick">${APP_ICONS.map(([k, n]) => `<button class="icon-opt ${cur === k ? 'on' : ''}" data-act="pickIcon" data-k="${k}"><img src="${iconSrc(k)}" alt=""><span class="small">${n}</span></button>`).join('')}</div></fieldset>`
     : `<fieldset class="frame"><legend>Supporter Code</legend><p class="note small">Supported on Ko-fi? Enter the code you were sent (like SUPPORTER-3942) for a ★ Supporter badge, custom app icons and a spot on the Supporters Wall. Supporters also get the <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join">Discord</a>.</p>
         <div class="grid2"><input id="supCode" class="input" placeholder="SUPPORTER-0000" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn focus" data-act="supRedeem">Unlock</button></div>
@@ -4164,11 +4170,30 @@ screens.supporter = () => {
   });
 };
 actions.supRedeem = () => redeemSupporter(document.getElementById('supCode')?.value || '');
+const isHomeApp = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 actions.pickIcon = d => {
   try { localStorage.setItem(ICON_KEY, d.k); } catch { /* ignore */ }
-  applyAppIcon(); countEvent(`icon-${d.k}`);
-  toast('App icon set', /iPhone|iPad/.test(navigator.userAgent) ? 'Remove the app from your home screen and add it again to see it.' : 'It shows the next time the app updates or is reinstalled.');
-  render();
+  applyAppIcon(); countEvent(`icon-${d.k}`); render();
+  if (!isIOS()) { toast('App icon set', 'It shows the next time the app updates or is reinstalled.'); return; }
+  if (!isHomeApp()) { toast('Icon ready', 'Now tap Share, then Add to Home Screen.'); return; }
+  const link = `${location.origin}${location.pathname}#sup=${supporter?.num || ''}&icon=${d.k}`;
+  const name = APP_ICONS.find(([k]) => k === d.k)?.[1] || d.k;
+  const o = overlay(`<p class="note"><b>Get the ${esc(name)} icon on iPhone</b></p>
+    <p class="note small">iPhone sets an app's icon when it's added to the home screen. Add the new one first, and <b>don't delete this one until the end</b>: deleting it also deletes what it has saved.</p>
+    <ol class="note small ios-steps">
+      <li><b>Save a backup</b> of your settings and progress.<br><button class="btn small" data-ios="backup">💾 Save Backup</button></li>
+      <li><b>Copy the link</b>, open <b>Safari</b> and paste it in the address bar.<br><button class="btn small" data-ios="copy">📋 Copy Link</button></li>
+      <li>In Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. The new icon appears.</li>
+      <li>Open the new icon. If it asks, enter your code again (<b>${supporter?.num || ''}</b>), then Settings → Back Up the App → <b>Load Backup</b>.</li>
+      <li>Once it all looks right, delete the old icon.</li>
+    </ol>
+    <button class="btn focus" data-ios="close">Done</button>`);
+  o.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ios]'); if (!b) return;
+    if (b.dataset.ios === 'backup') actions.appBackup();
+    else if (b.dataset.ios === 'copy') { try { await navigator.clipboard.writeText(link); toast('Link copied', 'Paste it in Safari.'); } catch { prompt('Copy this link, then open it in Safari:', link); } }
+    else o.remove();
+  });
 };
 const recentErrors = [];
 const keepError = m => { if (!m) return; recentErrors.push(String(m).slice(0, 200)); if (recentErrors.length > 5) recentErrors.shift(); };
