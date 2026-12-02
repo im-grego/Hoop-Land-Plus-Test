@@ -131,6 +131,8 @@ const MAP = {
   // The rest, each matched to the closest icon in the set.
   '🗳': 'note', '⬜': 'ice', '◻': 'ice', '💡': 'star', '🏫': 'cap', '🏕': 'tree', '🪙': 'money', '🖐': 'no', '🤚': 'warn',
   '🎠': 'trade', '🌙': 'clock', '⌛': 'clock', '😊': 'smile', '😠': 'angry', '🧳': 'plane', '🍑': 'trophy', '🌊': 'pin',
+  // Late additions, each matched to the closest icon in the set.
+  '🧲': 'bicep', '🎄': 'tree', '✊': 'bicep', '🫧': 'ice', '🛂': 'globe', '📺': 'camera', '📖': 'book', '🤷': 'meh', '🌋': 'flame', '🪜': 'up', '🧤': 'gameball', '⛹': 'person', '🙈': 'eye',
   '☕': 'cup', '🌽': 'pin', '🌅': 'pin', '🔜': 'skip', '🗓': 'calendar', '❄': 'snow',
 };
 // One SVG per icon (a rect per run of filled pixels), as CSS masks.

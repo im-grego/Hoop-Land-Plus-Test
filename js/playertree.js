@@ -92,11 +92,11 @@ export const ACHIEVEMENTS = [
   { id: 's8', group: 'Big Games', icon: '🖐️', name: '8-Steal Game', tokens: 2, test: x => x.hi.STL >= 8 },
   { id: 't10', group: 'Big Games', icon: '🎯', name: '10 Threes in a Game', tokens: 2, test: x => x.hi.TPM >= 10 },
   // Doubles
-  { id: 'td1', group: 'Triple-Doubles', icon: '3️⃣', name: 'First Triple-Double', tokens: 1, test: x => x.tot.TD >= 1 },
-  { id: 'td10', group: 'Triple-Doubles', icon: '3️⃣', name: '10 Triple-Doubles', tokens: 2, test: x => x.tot.TD >= 10 },
-  { id: 'td50', group: 'Triple-Doubles', icon: '3️⃣', name: '50 Triple-Doubles', tokens: 3, test: x => x.tot.TD >= 50 },
+  { id: 'td1', group: 'Triple-Doubles', icon: '⭐', name: 'First Triple-Double', tokens: 1, test: x => x.tot.TD >= 1 },
+  { id: 'td10', group: 'Triple-Doubles', icon: '⭐', name: '10 Triple-Doubles', tokens: 2, test: x => x.tot.TD >= 10 },
+  { id: 'td50', group: 'Triple-Doubles', icon: '⭐', name: '50 Triple-Doubles', tokens: 3, test: x => x.tot.TD >= 50 },
   { id: 'td100', group: 'Triple-Doubles', icon: '🐐', name: '100 Triple-Doubles', tokens: 5, test: x => x.tot.TD >= 100 },
-  { id: 'dd100', group: 'Triple-Doubles', icon: '2️⃣', name: '100 Double-Doubles', tokens: 2, test: x => x.tot.DD + x.tot.TD >= 100 },
+  { id: 'dd100', group: 'Triple-Doubles', icon: '✨', name: '100 Double-Doubles', tokens: 2, test: x => x.tot.DD + x.tot.TD >= 100 },
   { id: 'tdavg', group: 'Triple-Doubles', icon: '🏅', name: 'Average a Triple-Double (a season, 40+ games)', tokens: 5, test: x => x.seasons.some(s => s.GP >= 40 && pg(s, 'PTS') >= 10 && pg(s, 'REB') >= 10 && pg(s, 'AST') >= 10) },
   // Seasons
   { id: 'p25', group: 'Seasons', icon: '📈', name: '25 Points a Game (a season, 40+ games)', tokens: 1, test: x => x.seasons.some(s => s.GP >= 40 && pg(s, 'PTS') >= 25) },

@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.197';
+const APP_VERSION = '0.365.198';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.197';
+const SHOWN_VERSION = '0.365.198';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -14089,7 +14089,7 @@ function awardsBox(p) {
   if (!rows.length) return '';
   // A trophy shelf: the big ones first, each with its count; the years a tap away.
   const RANK = [[/^Champion/, '🏆', 0], [/Finals MVP/, '🏅', 2], [/^MVP|Most Valuable/, '👑', 1], [/Defensive Player/, '🛡️', 3], [/All-NBA/, '⭐', 4], [/Rookie of the Year/, '🌱', 5],
-    [/All-Star MVP/, '✨', 7], [/All-Star/, '🌟', 6], [/All-Defensive/, '🧱', 8], [/Sixth Man/, '6️⃣', 9], [/Most Improved/, '📈', 9], [/Leader/, '📊', 10], [/All-Rookie/, '🌱', 11]];
+    [/All-Star MVP/, '✨', 7], [/All-Star/, '🌟', 6], [/All-Defensive/, '🧱', 8], [/Sixth Man/, '👥', 9], [/Most Improved/, '📈', 9], [/Leader/, '📊', 10], [/All-Rookie/, '🌱', 11]];
   const meta = r => RANK.find(([re]) => re.test(r.name)) || [null, '🎖️', 12];
   const shelf = [...rows].sort((x, y) => meta(x)[2] - meta(y)[2] || y.yrs.length - x.yrs.length);
   return `<fieldset class="frame"><legend>Awards</legend><div class="aw-shelf">${shelf.map(r => `<span class="aw-chip ${meta(r)[2] <= 3 ? 'big' : ''}" title="${esc(yearRuns(r.yrs))}">${awardSprite(r.name) || meta(r)[1]} ${esc(r.name)}${r.yrs.length > 1 ? ` <b>×${r.yrs.length}</b>` : ''}</span>`).join('')}</div>
