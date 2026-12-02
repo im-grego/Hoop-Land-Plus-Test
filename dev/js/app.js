@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.211';
+const APP_VERSION = '0.365.212';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.211';
+const SHOWN_VERSION = '0.365.212';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4236,11 +4236,15 @@ function bugReportText() {
 const footerGrid = () => communityRow(`${roadmapBtn()}<button class="ver-badge ver-btn" data-act="devlog"><span class="ver-txt"><span>${isSupporter() ? '<b class="gold">★</b> ' : ''}${SHOWN_VERSION}</span><span class="ver-new">What's new</span></span>${devlogUnseen() ? '<span class="ndot blink">1</span>' : ''}</button>`);
 // After an update, the patch notes open by themselves once, for anyone who has used the app before (a first visit
 // just gets the red dot).
+// Popups that open by themselves: one a day at most, so nobody gets a stack of them.
+function autoPopupOk() {
+  try { const d = new Date().toISOString().slice(0, 10); if (localStorage.getItem('hlc:autopop') === d) return false; localStorage.setItem('hlc:autopop', d); return true; } catch { return false; }
+}
 function devlogAuto() {
   try {
     if (!devlogUnseen()) return;
     const used = Object.keys(localStorage).some(k => k.startsWith('hlc') && k !== devlogKey);
-    if (used) setTimeout(() => { if (!document.querySelector('.overlay') && !supLinkVisit) actions.devlog(); }, 900);
+    if (used) setTimeout(() => { if (!document.querySelector('.overlay') && !supLinkVisit && autoPopupOk()) actions.devlog(); }, 900);
   } catch { /* ignore */ }
 }
 actions.devlog = () => {
@@ -25876,9 +25880,12 @@ render();
 // A one-time thank-you after the first month (33,000+ visits), once per device, after any other notice is closed.
 // Low key: the Ko-fi link is there, the main button just goes back to the app. The card stays on the title screen.
 const THANKS_NOTICE = 'hlc:notice:thanks-month1';
+// Someone who had used the app before this visit (a first visit gets no popups).
+const THANKS_USED = (() => { try { return Object.keys(localStorage).some(k => k.startsWith('hlc') && !k.startsWith('hlc:notice') && k !== 'hlc:autopop'); } catch { return false; } })();
 function thanksNotice(tries = 0) {
-  try { if (localStorage.getItem(THANKS_NOTICE) || isSupporter()) return; } catch { return; }
+  try { if (localStorage.getItem(THANKS_NOTICE) || isSupporter() || !THANKS_USED) return; } catch { return; }
   if (document.querySelector('.overlay')) { if (tries < 120) setTimeout(() => thanksNotice(tries + 1), 1000); return; }
+  if (supLinkVisit || !autoPopupOk()) return;   // another popup had today's turn: try again another day
   try { localStorage.setItem(THANKS_NOTICE, '1'); } catch { return; }
   countEvent('thanks-shown');
   choiceBox(`<b>Thank you! 🙏</b><br><br>Hoop Land Plus had over <b>33,000 visits</b> in its first month.<br><br>The app is free and always will be. If you're enjoying it, you can support it on Ko-fi.`,
