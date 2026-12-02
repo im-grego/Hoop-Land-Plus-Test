@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.215';
+const APP_VERSION = '0.365.216';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.215';
+const SHOWN_VERSION = '0.365.216';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4106,7 +4106,7 @@ function applyAppIcon() {
   document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', iconSrc(k));
   document.querySelector('link[rel="manifest"]')?.setAttribute('href', k === 'classic' ? 'manifest.webmanifest' : `icons/alt/${k}.webmanifest`);
 }
-async function redeemSupporter(raw, quiet = false) {
+async function redeemSupporter(raw, quiet = false, count = true) {
   const code = normCode(raw);
   if (!code) { if (!quiet) toast('Enter your code', 'It looks like SUPPORTER-3942.'); return false; }
   const list = await activeCodes();
@@ -4115,7 +4115,7 @@ async function redeemSupporter(raw, quiet = false) {
   if (!(h in list)) { if (!quiet) toast('That code isn\'t active', 'Check the number, or message the developer on Ko-fi or Discord.'); return false; }
   try { localStorage.setItem(SUPPORTER_KEY, code); localStorage.setItem('hlc:supporter-checked', new Date().toISOString().slice(0, 10)); } catch { /* ignore */ }
   supporter = { num: code.slice(-4), name: list[h] || '' };
-  applyAppIcon(); countEvent(`claim-${supporter.num}`); countEvent('supporter-unlock');
+  applyAppIcon(); if (count) { countEvent(`claim-${supporter.num}`); countEvent('supporter-unlock'); }
   if (!quiet) toast(`★ Thank you${supporter.name ? `, ${supporter.name}` : ''}!`, 'Supporter badge and app icons unlocked.');
   render(); return true;
 }
@@ -4123,6 +4123,23 @@ const supLabel = () => (supporter?.name ? esc(supporter.name) : `#${supporter?.n
 // At boot: a code in the link (#sup=3942) is redeemed; a stored one is trusted, and checked against the list once a day.
 (async () => {
   await new Promise(r => setTimeout(r, 0));   // after the app has booted
+  const q = new URLSearchParams(location.search), qCode = q.get('sup'), qIcon = q.get('icon');
+  if (qCode && isHomeApp()) {
+    // A home-screen icon added from the icon link: it opens with the code, so it unlocks by itself (counted once, in Safari).
+    let had = null; try { had = localStorage.getItem(SUPPORTER_KEY); } catch { /* none */ }
+    if (normCode(had) !== normCode(qCode)) {
+      if (await redeemSupporter(qCode, true, false) && qIcon && APP_ICONS.some(([k]) => k === qIcon)) { try { localStorage.setItem(ICON_KEY, qIcon); } catch { /* ignore */ } applyAppIcon(); }
+    }
+    history.replaceState(history.state, '', location.pathname);
+  } else if (qCode) {
+    // In Safari from the icon link: unlock, set the icon, and keep this address (and no manifest) so Add to Home
+    // Screen saves it as the new icon's start.
+    supLinkVisit = true;
+    const ok = await redeemSupporter(qCode, true);
+    if (ok && qIcon && APP_ICONS.some(([k]) => k === qIcon)) { try { localStorage.setItem(ICON_KEY, qIcon); } catch { /* ignore */ } applyAppIcon(); }
+    if (ok) { document.querySelector('link[rel="manifest"]')?.remove(); toast('★ Ready', 'Now tap Share, then Add to Home Screen.'); go('supporter'); }
+    return;
+  }
   const m = /[#&]sup=([^&]+)/.exec(location.hash);
   if (m) {
     supLinkVisit = true; const ic = /[#&]icon=([a-z]+)/.exec(location.hash)?.[1];
@@ -4187,14 +4204,14 @@ actions.iconHow = () => {
   const name = APP_ICONS.find(([x]) => x === k)?.[1] || k;
   if (!isIOS()) { toast(`${name} icon set`, 'It shows the next time the app updates or is reinstalled.'); return; }
   if (!isHomeApp()) { toast(`${name} icon ready`, 'Now tap Share, then Add to Home Screen.'); return; }
-  const link = `${location.origin}${location.pathname}#sup=${supporter?.num || ''}&icon=${k}`;
+  const link = `${location.origin}${location.pathname}?sup=${supporter?.num || ''}&icon=${k}`;
   const o = overlay(`<p class="note"><b>Get the ${esc(name)} icon on iPhone</b></p>
     <p class="note small">iPhone sets an app's icon when it's added to the home screen. Add the new one first, and <b>don't delete this one until the end</b>: deleting it also deletes what it has saved.</p>
     <ol class="note small ios-steps">
       <li><b>Save a backup</b> of your settings and progress.<br><button class="btn small" data-ios="backup">💾 Save Backup</button></li>
       <li><b>Copy the link</b>, open <b>Safari</b> and paste it in the address bar.<br><button class="btn small" data-ios="copy">📋 Copy Link</button></li>
       <li>In Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. The new icon appears.</li>
-      <li>Open the new icon. If it asks, enter your code again (<b>${supporter?.num || ''}</b>), then Settings → Back Up the App → <b>Load Backup</b>.</li>
+      <li>Open the new icon: you're still a supporter. Then Settings → Back Up the App → <b>Load Backup</b> to bring your settings and progress over.</li>
       <li>Once it all looks right, delete the old icon.</li>
     </ol>
     <button class="btn focus" data-ios="close">Done</button>`);
