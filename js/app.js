@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.218';
+const APP_VERSION = '0.365.219';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.218';
+const SHOWN_VERSION = '0.365.219';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4184,8 +4184,7 @@ screens.supporter = () => {
         <div class="grid2"><input id="supCode" class="input" placeholder="" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn" data-act="supRedeem">Unlock</button></div></fieldset>`}
       <fieldset class="frame"><legend>Supporters Wall</legend>${!wall ? '<p class="note small muted">Loading…</p>' : wall.length
         ? `<div class="sup-wall">${wall.map(n => `<span class="sup-name">★ ${esc(n)}</span>`).join('')}</div>`
-        : '<p class="note small">Nobody here yet. Supporters who want their name on the wall can say so in the Ko-fi message or the Discord.</p>'}
-        <p class="note small muted">Names are added by request only.</p></fieldset>`,
+        : '<p class="note small">Nobody here yet.</p>'}</fieldset>`,
   });
 };
 actions.supRedeem = () => redeemSupporter(document.getElementById('supCode')?.value || '');
