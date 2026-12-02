@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.202';
+const APP_VERSION = '0.365.203';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.202';
+const SHOWN_VERSION = '0.365.203';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4078,10 +4078,25 @@ countHit(runningInstalled() ? '/app' : '/', runningInstalled() ? 'Opened (instal
 const DISCORD = 'https://discord.gg/PvCpdYWQr8';
 const KOFI = 'https://ko-fi.com/imgrego';
 // Free, said once at the top: a tip jar for this app and what comes next.
-// Supporters: the code from Ko-fi's thank-you message unlocks the badge and the app icons (checked by its hash; honor system).
+// Supporters: each supporter gets their own code, signed with a private key only the developer has; the app holds the
+// public half, so a code can't be made up or edited. The code carries the supporter's name, which the badge shows.
+// Code: base64url("id|name") + "." + base64url(ECDSA P-256 signature). Leaked codes can be revoked by id in data/supporters.json.
 const SUPPORTER_KEY = 'hlc:supporter', ICON_KEY = 'hlc:app-icon';
-const SUPPORTER_HASH = 'bbc60c3b3aa176bd73022de698a265a371854cbe32e14df916dbc911d33837f1';
-const isSupporter = () => { try { return localStorage.getItem(SUPPORTER_KEY) === '1'; } catch { return false; } };
+const SUPPORTER_PUB = 'BOjPa1mCyVc3SvaoUBlrMRgTfhV7ZF7oreKu50foHBnp1s+isvAYLmrFd7j4evY/lpKK0F9bm5Q7f4jRWkzgVf8=';
+const b64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0));
+let supporter = null;   // { id, name } once a stored code checks out
+const isSupporter = () => !!supporter;
+async function checkSupporterCode(code) {
+  try {
+    const [body, sig] = String(code || '').trim().split('.');
+    if (!body || !sig) return null;
+    const key = await crypto.subtle.importKey('raw', b64u(SUPPORTER_PUB), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64u(sig), new TextEncoder().encode(body));
+    if (!ok) return null;
+    const [id, ...rest] = new TextDecoder().decode(b64u(body)).split('|');
+    return id ? { id, name: rest.join('|').slice(0, 24) } : null;
+  } catch { return null; }
+}
 const APP_ICONS = [['classic', 'Classic'], ['sunset', 'Sunset'], ['night', 'Night'], ['gold', 'Gold'], ['purple', 'Purple'], ['green', 'Green'], ['red', 'Red']];
 const iconSrc = (k, n = 180) => (k === 'classic' ? `icons/app-${n}.png` : `icons/alt/${k}-${n}.png`);
 function applyAppIcon() {
@@ -4090,9 +4105,38 @@ function applyAppIcon() {
   document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', iconSrc(k));
   document.querySelector('link[rel="manifest"]')?.setAttribute('href', k === 'classic' ? 'manifest.webmanifest' : `icons/alt/${k}.webmanifest`);
 }
-applyAppIcon();
+// Revoked codes (by id) in data/supporters.json, checked at most once a day.
+async function supporterRevoked(id) {
+  try {
+    const day = new Date().toISOString().slice(0, 10), seen = localStorage.getItem('hlc:supporter-checked');
+    if (seen === day) return false;
+    const j = await (await fetchData('data/supporters.json')).json();
+    localStorage.setItem('hlc:supporter-checked', day);
+    return (j.revoked || []).includes(id);
+  } catch { return false; }
+}
+async function redeemSupporter(code, quiet = false) {
+  const sup = await checkSupporterCode(code);
+  if (!sup) { if (!quiet) toast('That code didn\'t work', 'Copy the whole code from your message, or tap the link in it.'); return false; }
+  try { localStorage.setItem('hlc:supporter-checked', ''); } catch { /* ignore */ }
+  if (await supporterRevoked(sup.id)) { if (!quiet) toast('That code was turned off', 'Message the developer on Discord or Ko-fi for a new one.'); return false; }
+  try { localStorage.setItem(SUPPORTER_KEY, code.trim()); } catch { /* ignore */ }
+  supporter = sup; applyAppIcon(); countEvent('supporter-unlock');
+  if (!quiet) toast(`★ Thank you, ${sup.name}!`, 'Supporter badge and app icons unlocked.');
+  render(); return true;
+}
+// At boot: a code in the link (#sup=...) is redeemed; a stored one is checked again.
+(async () => {
+  const m = /[#&]sup=([^&]+)/.exec(location.hash);
+  if (m) { history.replaceState(history.state, '', location.pathname + location.search); await redeemSupporter(decodeURIComponent(m[1])); go('supporter'); return; }
+  let code = null; try { code = localStorage.getItem(SUPPORTER_KEY); } catch { /* none */ }
+  if (!code) return;
+  const sup = await checkSupporterCode(code);
+  if (!sup || await supporterRevoked(sup.id)) { try { localStorage.removeItem(SUPPORTER_KEY); } catch { /* ignore */ } supporter = null; applyAppIcon(); render(); return; }
+  supporter = sup; applyAppIcon(); render();
+})();
 const supportCard = () => (isSupporter()
-  ? `<div class="support-card on"><p class="small"><b class="gold">★ Supporter</b> · Thanks for supporting Hoop Land Plus!</p>
+  ? `<div class="support-card on"><p class="small"><b class="gold">★ Supporter · ${esc(supporter.name)}</b><br>Thanks for supporting Hoop Land Plus!</p>
     <button class="btn kofi-btn" data-act="nav" data-to="supporter"><span class="ico">⭐</span> Supporter Perks</button></div>`
   : `<div class="support-card"><p class="small"><b>Hoop Land Plus is completely free.</b> If you enjoy it, support on Ko-fi helps keep this app going and helps fund future projects.</p>
     <a class="btn kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi"><span class="ico">☕</span> Support on Ko-fi</a>
@@ -4104,11 +4148,11 @@ screens.supporter = () => {
   if (!wall) fetchData('data/supporters.json').then(r => r.json()).then(j => { state.supporters = j.names || []; render(); }).catch(() => { state.supporters = []; render(); });
   layout({
     title: 'Supporters',
-    body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you! Your badge shows on the title screen and next to the version.</p></fieldset>
+    body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you, <b>${esc(supporter.name)}</b>! Your badge shows on the title screen and next to the version.</p></fieldset>
       <fieldset class="frame"><legend>App Icon</legend><p class="note small">Pick your home-screen icon. On iPhone, remove Hoop Land Plus from your home screen and add it again (Share → Add to Home Screen) to see it. On Android, it updates with the app or when you reinstall it.</p>
         <div class="icon-pick">${APP_ICONS.map(([k, n]) => `<button class="icon-opt ${cur === k ? 'on' : ''}" data-act="pickIcon" data-k="${k}"><img src="${iconSrc(k)}" alt=""><span class="small">${n}</span></button>`).join('')}</div></fieldset>`
-    : `<fieldset class="frame"><legend>Supporter Code</legend><p class="note small">Supported on Ko-fi? The code is in Ko-fi's thank-you message. Enter it here for a ★ Supporter badge and alternate app icons.</p>
-        <div class="grid2"><input id="supCode" class="input" placeholder="Code" autocapitalize="characters" autocomplete="off"><button class="btn focus" data-act="supRedeem">Unlock</button></div>
+    : `<fieldset class="frame"><legend>Supporter Code</legend><p class="note small">Supported on Ko-fi? Tap the link in your supporter message, or paste your code here, for a ★ Supporter badge with your name and alternate app icons.</p>
+        <div class="grid2"><input id="supCode" class="input" placeholder="Paste your code" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn focus" data-act="supRedeem">Unlock</button></div>
         <a class="btn kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi" style="margin-top:8px"><span class="ico">☕</span> Support on Ko-fi</a></fieldset>`}
       <fieldset class="frame"><legend>Supporters Wall</legend>${!wall ? '<p class="note small muted">Loading…</p>' : wall.length
         ? `<div class="sup-wall">${wall.map(n => `<span class="sup-name">★ ${esc(n)}</span>`).join('')}</div>`
@@ -4116,17 +4160,7 @@ screens.supporter = () => {
         <p class="note small muted">Names are added by request only.</p></fieldset>`,
   });
 };
-actions.supRedeem = async () => {
-  const v = (document.getElementById('supCode')?.value || '').trim().toUpperCase().replace(/\s+/g, '');
-  if (!v) return;
-  let h = '';
-  try { h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { /* no crypto */ }
-  if (h !== SUPPORTER_HASH) { toast('That code didn\'t match', 'Check Ko-fi\'s thank-you message for the code.'); return; }
-  try { localStorage.setItem(SUPPORTER_KEY, '1'); } catch { /* ignore */ }
-  countEvent('supporter-unlock');
-  toast('★ Thank you!', 'Supporter badge and app icons unlocked.');
-  render();
-};
+actions.supRedeem = () => redeemSupporter(document.getElementById('supCode')?.value || '');
 actions.pickIcon = d => {
   try { localStorage.setItem(ICON_KEY, d.k); } catch { /* ignore */ }
   applyAppIcon(); countEvent(`icon-${d.k}`);
