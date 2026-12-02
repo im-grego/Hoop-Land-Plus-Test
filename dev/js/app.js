@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.212';
+const APP_VERSION = '0.365.213';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.212';
+const SHOWN_VERSION = '0.365.213';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4157,7 +4157,7 @@ screens.supporter = () => {
   if (!wall) fetchData(`data/supporters.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).then(j => { state.supporters = j.names || []; render(); }).catch(() => { state.supporters = []; render(); });
   layout({
     title: 'Supporters',
-    body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you${supporter.name ? `, <b>${esc(supporter.name)}</b>` : ''}! You're supporter <b>#${supporter.num}</b>. Your badge shows on the title screen and next to the version. Your <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join" style="color:inherit;text-decoration:underline">Discord</a> comes with your code.</p></fieldset>
+    body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you${supporter.name ? `, <b>${esc(supporter.name)}</b>` : ''}! You're supporter <b>#${supporter.num}</b>. Your <b>Support</b> button at the bottom of the main screen now has a gold ★ and opens these perks. Your <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join" style="color:inherit;text-decoration:underline">Discord</a> comes with your code.</p></fieldset>
       <fieldset class="frame"><legend>App Icon</legend><p class="note small">Pick your home-screen icon, then tap the button below to put it on your home screen.</p>
         <div class="icon-pick">${APP_ICONS.map(([k, n]) => `<button class="icon-opt ${cur === k ? 'on' : ''}" data-act="pickIcon" data-k="${k}"><img src="${iconSrc(k)}" alt=""><span class="small">${n}</span></button>`).join('')}</div>
         <button class="btn focus" data-act="iconHow" style="margin-top:10px;width:100%"><span class="ico">📲</span> Get the ${esc(APP_ICONS.find(([k]) => k === cur)?.[1] || 'Classic')} Icon</button></fieldset>`
@@ -4233,7 +4233,7 @@ function bugReportText() {
   return lines.join('\n');
 }
 // The bottom of the title screen and the main menu: Discord, Report a Bug, Roadmap and the version, one even 2x2 grid.
-const footerGrid = () => communityRow(`${roadmapBtn()}<button class="ver-badge ver-btn" data-act="devlog"><span class="ver-txt"><span>${isSupporter() ? '<b class="gold">★</b> ' : ''}${SHOWN_VERSION}</span><span class="ver-new">What's new</span></span>${devlogUnseen() ? '<span class="ndot blink">1</span>' : ''}</button>`);
+const footerGrid = () => communityRow(`${roadmapBtn()}<button class="ver-badge ver-btn" data-act="devlog"><span class="ver-txt"><span>${SHOWN_VERSION}</span><span class="ver-new">What's new</span></span>${devlogUnseen() ? '<span class="ndot blink">1</span>' : ''}</button>`);
 // After an update, the patch notes open by themselves once, for anyone who has used the app before (a first visit
 // just gets the red dot).
 // Popups that open by themselves: one a day at most, so nobody gets a stack of them.
@@ -4257,11 +4257,18 @@ actions.devlog = () => {
   box.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === box) { box.remove(); render(); } });
 };
 function communityRow(more = '') {
-  return `<div class="grid2 community">
-      <a class="btn left" href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join"><span class="ico">💬</span> <span class="one-line">Join Discord</span></a>
-      <button class="btn left" data-act="bugReport"><span class="ico">🛠</span> <span class="one-line">Report a Bug</span></button>
-    ${more}</div>`;
+  const sup = isSupporter();
+  return `<div class="grid3 community community3">
+      <a class="btn" href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join"><span class="ico">💬</span> Discord</a>
+      <button class="btn support-btn ${sup ? 'on' : ''}" data-act="supportTap"><span class="ico">${sup ? '⭐' : '☕'}</span> Support</button>
+      <button class="btn" data-act="bugReport"><span class="ico">🛠</span> Bug Report</button>
+    </div>${more ? `<div class="grid2 community">${more}</div>` : ''}`;
 }
+// Support: Ko-fi for anyone who hasn't supported yet; your perks once you have.
+actions.supportTap = () => {
+  if (isSupporter()) { go('supporter'); return; }
+  countEvent('kofi'); window.open(KOFI, '_blank', 'noopener');
+};
 document.addEventListener('click', e => { if (e.target.closest('[data-count="discord-join"]')) countEvent('discord-join'); if (e.target.closest('[data-count="kofi"]')) countEvent('kofi'); });
 // The roadmap: what's here, what's next, what's further out.
 const roadmapBtn = () => '<button class="btn left roadmap-btn" data-act="nav" data-to="roadmap"><span class="ico">🗺️</span> Roadmap</button>';
@@ -5475,7 +5482,6 @@ screens.main = () => {
       title: 'Import File',
       body: `
         <img class="hero" src="icons/banner.jpg" alt="Hoop Land">
-        ${supportCard()}
         ${resumeCard()}
         <fieldset class="frame"><legend>Hoop Land Plus</legend>
           <div class="stack">
@@ -15499,6 +15505,7 @@ screens.settings = (args) => {
       ${state.data ? undoHistoryBox() : ''}
       ${traitsBackupBox()}
       ${appBackupBox()}
+      ${setGroup('Supporter', [`<button class="btn small" data-act="nav" data-to="supporter">⭐ ${isSupporter() ? 'Supporter Perks' : 'Enter a Supporter Code'}</button>`])}
       ${setGroup('Settings', ['<button class="btn small off" data-act="resetParams">↺ Reset Every Setting to Default</button>'])}`;
   }
   const count = k => (TAB_KEYS[k] || []).filter(changed).length;
@@ -25878,7 +25885,7 @@ history.replaceState({ depth: 1 }, '');
 render();
 
 // A one-time thank-you after the first month (33,000+ visits), once per device, after any other notice is closed.
-// Low key: the Ko-fi link is there, the main button just goes back to the app. The card stays on the title screen.
+// Low key: the Ko-fi link is there, the main button just goes back to the app. Support stays in the footer after.
 const THANKS_NOTICE = 'hlc:notice:thanks-month1';
 // Someone who had used the app before this visit (a first visit gets no popups).
 const THANKS_USED = (() => { try { return Object.keys(localStorage).some(k => k.startsWith('hlc') && !k.startsWith('hlc:notice') && k !== 'hlc:autopop'); } catch { return false; } })();
