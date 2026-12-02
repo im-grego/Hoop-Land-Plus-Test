@@ -4,6 +4,8 @@
 // menus, the rest drawn to match (12×12); the CSS draws it as a mask in the text color, so it follows the button (dim when off, white when on).
 // Emoji without an icon here stay as they are.
 const G = {
+  // Ko-fi's coffee cup, from the pixel cup the developer sent redrawn at 12×12 to match the set: steam, outline, shine, handle, saucer.
+  cup: ['...#..#..#..', '..#..#..#...', '...#..#..#..', '............', '.#########..', '.#.......###', '.#.#.....#.#', '.#.#.....#.#', '.#.......###', '..#.....#...', '...#####....', '############'],
   // From the game's career menu and player screen, pixel for pixel: My Player (health, trainer), Social (phone), Upgrades.
   body: ['....##....', '...####...', '...####...', '....##....', '..........', '..######..', '.#.####.#.', '#..####..#', '...####...', '...####...', '...#..#...', '...#..#...', '...#..#...', '..##..##..'],
   mobile: ['.########.', '##########', '##......##', '##......##', '##......##', '##......##', '##......##', '##......##', '##......##', '##......##', '##......##', '##########', '####..####', '.########.'],
@@ -129,7 +131,7 @@ const MAP = {
   // The rest, each matched to the closest icon in the set.
   '🗳': 'note', '⬜': 'ice', '◻': 'ice', '💡': 'star', '🏫': 'cap', '🏕': 'tree', '🪙': 'money', '🖐': 'no', '🤚': 'warn',
   '🎠': 'trade', '🌙': 'clock', '⌛': 'clock', '😊': 'smile', '😠': 'angry', '🧳': 'plane', '🍑': 'trophy', '🌊': 'pin',
-  '🌽': 'pin', '🌅': 'pin', '🔜': 'skip', '🗓': 'calendar', '❄': 'snow',
+  '☕': 'cup', '🌽': 'pin', '🌅': 'pin', '🔜': 'skip', '🗓': 'calendar', '❄': 'snow',
 };
 // One SVG per icon (a rect per run of filled pixels), as CSS masks.
 function svg(rows) {
