@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.204';
+const APP_VERSION = '0.365.205';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.204';
+const SHOWN_VERSION = '0.365.205';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4085,6 +4085,7 @@ const SUPPORTER_KEY = 'hlc:supporter', ICON_KEY = 'hlc:app-icon';
 const SUPPORTER_PUB = 'BOjPa1mCyVc3SvaoUBlrMRgTfhV7ZF7oreKu50foHBnp1s+isvAYLmrFd7j4evY/lpKK0F9bm5Q7f4jRWkzgVf8=';
 const b64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0));
 let supporter = null;   // { id, name } once a stored code checks out
+let supLinkVisit = false;   // arrived from an unlock link: no What's New on top of the perks
 const isSupporter = () => !!supporter;
 async function checkSupporterCode(code) {
   try {
@@ -4128,7 +4129,7 @@ async function redeemSupporter(code, quiet = false) {
 // At boot: a code in the link (#sup=...) is redeemed; a stored one is checked again.
 (async () => {
   const m = /[#&]sup=([^&]+)/.exec(location.hash);
-  if (m) { history.replaceState(history.state, '', location.pathname + location.search); await redeemSupporter(decodeURIComponent(m[1])); go('supporter'); return; }
+  if (m) { supLinkVisit = true; history.replaceState(history.state, '', location.pathname + location.search); await redeemSupporter(decodeURIComponent(m[1])); go('supporter'); return; }
   let code = null; try { code = localStorage.getItem(SUPPORTER_KEY); } catch { /* none */ }
   if (!code) return;
   const sup = await checkSupporterCode(code);
@@ -4202,7 +4203,7 @@ function devlogAuto() {
   try {
     if (!devlogUnseen()) return;
     const used = Object.keys(localStorage).some(k => k.startsWith('hlc') && k !== devlogKey);
-    if (used) setTimeout(() => { if (!document.querySelector('.overlay')) actions.devlog(); }, 900);
+    if (used) setTimeout(() => { if (!document.querySelector('.overlay') && !supLinkVisit) actions.devlog(); }, 900);
   } catch { /* ignore */ }
 }
 actions.devlog = () => {
