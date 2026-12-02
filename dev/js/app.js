@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.195';
+const APP_VERSION = '0.365.196';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.195';
+const SHOWN_VERSION = '0.365.196';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4076,6 +4076,10 @@ countHit(runningInstalled() ? '/app' : '/', runningInstalled() ? 'Opened (instal
 // Community: the Discord, and a bug report that gathers what's needed (version, device, save, screen, recent errors)
 // into one message to paste there.
 const DISCORD = 'https://discord.gg/PvCpdYWQr8';
+const KOFI = 'https://ko-fi.com/imgrego';
+// Free, said once at the top: a tip jar for this app and what comes next.
+const supportCard = () => `<div class="support-card"><p class="small"><b>Hoop Land Plus is completely free.</b> If you enjoy it, support on Ko-fi helps keep this app going and helps fund future projects.</p>
+  <a class="btn kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi"><span class="ico">☕</span> Support on Ko-fi</a></div>`;
 const recentErrors = [];
 const keepError = m => { if (!m) return; recentErrors.push(String(m).slice(0, 200)); if (recentErrors.length > 5) recentErrors.shift(); };
 window.addEventListener('error', e => keepError(e.message));
@@ -4129,7 +4133,7 @@ function communityRow(more = '') {
       <button class="btn left" data-act="bugReport"><span class="ico">🛠</span> <span class="one-line">Report a Bug</span></button>
     ${more}</div>`;
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-count="discord-join"]')) countEvent('discord-join'); });
+document.addEventListener('click', e => { if (e.target.closest('[data-count="discord-join"]')) countEvent('discord-join'); if (e.target.closest('[data-count="kofi"]')) countEvent('kofi'); });
 // The roadmap: what's here, what's next, what's further out.
 const roadmapBtn = () => '<button class="btn left roadmap-btn" data-act="nav" data-to="roadmap"><span class="ico">🗺️</span> Roadmap</button>';
 const ROADMAP = [
@@ -5342,6 +5346,7 @@ screens.main = () => {
       title: 'Import File',
       body: `
         <img class="hero" src="icons/banner.jpg" alt="Hoop Land">
+        ${supportCard()}
         ${resumeCard()}
         <fieldset class="frame"><legend>Hoop Land Plus</legend>
           <div class="stack">

@@ -2775,3 +2775,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 .ach.got { opacity: 1; border-color: var(--gold); background: var(--btn); }
 .ach b { color: var(--gold); white-space: nowrap; }
 @media (max-width: 380px) { .ach-grid { grid-template-columns: 1fr; } }
+.support-card { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; padding: 10px 12px; background: var(--bg-dark); border: 2px solid var(--gold); text-align: center; }
+.support-card p { margin: 0; line-height: 1.4; }
+.support-card .kofi-btn { width: 100%; margin: 0; box-sizing: border-box; }
