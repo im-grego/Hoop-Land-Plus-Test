@@ -2778,3 +2778,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 .support-card { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; padding: 10px 12px; background: var(--bg-dark); border: 2px solid var(--gold); text-align: center; }
 .support-card p { margin: 0; line-height: 1.4; }
 .support-card .kofi-btn { width: 100%; margin: 0; box-sizing: border-box; }
+.support-card.on { border-color: var(--gold); }
+.support-links { margin: 0; opacity: .85; }
+.support-links a { color: inherit; text-decoration: underline; }
+.icon-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.icon-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; background: var(--bg-dark); border: 2px solid var(--btn-edge); color: inherit; font: inherit; cursor: pointer; }
+.icon-opt img { width: 100%; max-width: 72px; aspect-ratio: 1; border-radius: 16px; image-rendering: pixelated; }
+.icon-opt.on { border-color: var(--gold); background: var(--btn); }
+.sup-wall { display: flex; flex-wrap: wrap; gap: 6px; }
+.sup-name { padding: 4px 8px; border: 2px solid var(--gold); color: var(--gold); }
+.support-links .link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

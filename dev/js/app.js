@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.201';
+const APP_VERSION = '0.365.202';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.201';
+const SHOWN_VERSION = '0.365.202';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4078,8 +4078,61 @@ countHit(runningInstalled() ? '/app' : '/', runningInstalled() ? 'Opened (instal
 const DISCORD = 'https://discord.gg/PvCpdYWQr8';
 const KOFI = 'https://ko-fi.com/imgrego';
 // Free, said once at the top: a tip jar for this app and what comes next.
-const supportCard = () => `<div class="support-card"><p class="small"><b>Hoop Land Plus is completely free.</b> If you enjoy it, support on Ko-fi helps keep this app going and helps fund future projects.</p>
-  <a class="btn kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi"><span class="ico">☕</span> Support on Ko-fi</a></div>`;
+// Supporters: the code from Ko-fi's thank-you message unlocks the badge and the app icons (checked by its hash; honor system).
+const SUPPORTER_KEY = 'hlc:supporter', ICON_KEY = 'hlc:app-icon';
+const SUPPORTER_HASH = 'bbc60c3b3aa176bd73022de698a265a371854cbe32e14df916dbc911d33837f1';
+const isSupporter = () => { try { return localStorage.getItem(SUPPORTER_KEY) === '1'; } catch { return false; } };
+const APP_ICONS = [['classic', 'Classic'], ['sunset', 'Sunset'], ['night', 'Night'], ['gold', 'Gold'], ['purple', 'Purple'], ['green', 'Green'], ['red', 'Red']];
+const iconSrc = (k, n = 180) => (k === 'classic' ? `icons/app-${n}.png` : `icons/alt/${k}-${n}.png`);
+function applyAppIcon() {
+  let k = 'classic'; try { k = (isSupporter() && localStorage.getItem(ICON_KEY)) || 'classic'; } catch { /* classic */ }
+  if (!APP_ICONS.some(([x]) => x === k)) k = 'classic';
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', iconSrc(k));
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href', k === 'classic' ? 'manifest.webmanifest' : `icons/alt/${k}.webmanifest`);
+}
+applyAppIcon();
+const supportCard = () => (isSupporter()
+  ? `<div class="support-card on"><p class="small"><b class="gold">★ Supporter</b> · Thanks for supporting Hoop Land Plus!</p>
+    <button class="btn kofi-btn" data-act="nav" data-to="supporter"><span class="ico">⭐</span> Supporter Perks</button></div>`
+  : `<div class="support-card"><p class="small"><b>Hoop Land Plus is completely free.</b> If you enjoy it, support on Ko-fi helps keep this app going and helps fund future projects.</p>
+    <a class="btn kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi"><span class="ico">☕</span> Support on Ko-fi</a>
+    <p class="small support-links"><button class="link-btn" data-act="nav" data-to="supporter">Have a supporter code?</button> · <button class="link-btn" data-act="nav" data-to="supporter">Supporters</button></p></div>`);
+screens.supporter = () => {
+  const on = isSupporter();
+  let cur = 'classic'; try { cur = localStorage.getItem(ICON_KEY) || 'classic'; } catch { /* classic */ }
+  const wall = state.supporters;
+  if (!wall) fetchData('data/supporters.json').then(r => r.json()).then(j => { state.supporters = j.names || []; render(); }).catch(() => { state.supporters = []; render(); });
+  layout({
+    title: 'Supporters',
+    body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you! Your badge shows on the title screen and next to the version.</p></fieldset>
+      <fieldset class="frame"><legend>App Icon</legend><p class="note small">Pick your home-screen icon. On iPhone, remove Hoop Land Plus from your home screen and add it again (Share → Add to Home Screen) to see it. On Android, it updates with the app or when you reinstall it.</p>
+        <div class="icon-pick">${APP_ICONS.map(([k, n]) => `<button class="icon-opt ${cur === k ? 'on' : ''}" data-act="pickIcon" data-k="${k}"><img src="${iconSrc(k)}" alt=""><span class="small">${n}</span></button>`).join('')}</div></fieldset>`
+    : `<fieldset class="frame"><legend>Supporter Code</legend><p class="note small">Supported on Ko-fi? The code is in Ko-fi's thank-you message. Enter it here for a ★ Supporter badge and alternate app icons.</p>
+        <div class="grid2"><input id="supCode" class="input" placeholder="Code" autocapitalize="characters" autocomplete="off"><button class="btn focus" data-act="supRedeem">Unlock</button></div>
+        <a class="btn kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi" style="margin-top:8px"><span class="ico">☕</span> Support on Ko-fi</a></fieldset>`}
+      <fieldset class="frame"><legend>Supporters Wall</legend>${!wall ? '<p class="note small muted">Loading…</p>' : wall.length
+        ? `<div class="sup-wall">${wall.map(n => `<span class="sup-name">★ ${esc(n)}</span>`).join('')}</div>`
+        : '<p class="note small">Nobody here yet. Supporters who want their name on the wall can say so in the Ko-fi message or the Discord.</p>'}
+        <p class="note small muted">Names are added by request only.</p></fieldset>`,
+  });
+};
+actions.supRedeem = async () => {
+  const v = (document.getElementById('supCode')?.value || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!v) return;
+  let h = '';
+  try { h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { /* no crypto */ }
+  if (h !== SUPPORTER_HASH) { toast('That code didn\'t match', 'Check Ko-fi\'s thank-you message for the code.'); return; }
+  try { localStorage.setItem(SUPPORTER_KEY, '1'); } catch { /* ignore */ }
+  countEvent('supporter-unlock');
+  toast('★ Thank you!', 'Supporter badge and app icons unlocked.');
+  render();
+};
+actions.pickIcon = d => {
+  try { localStorage.setItem(ICON_KEY, d.k); } catch { /* ignore */ }
+  applyAppIcon(); countEvent(`icon-${d.k}`);
+  toast('App icon set', /iPhone|iPad/.test(navigator.userAgent) ? 'Remove the app from your home screen and add it again to see it.' : 'It shows the next time the app updates or is reinstalled.');
+  render();
+};
 const recentErrors = [];
 const keepError = m => { if (!m) return; recentErrors.push(String(m).slice(0, 200)); if (recentErrors.length > 5) recentErrors.shift(); };
 window.addEventListener('error', e => keepError(e.message));
@@ -4108,7 +4161,7 @@ function bugReportText() {
   return lines.join('\n');
 }
 // The bottom of the title screen and the main menu: Discord, Report a Bug, Roadmap and the version, one even 2x2 grid.
-const footerGrid = () => communityRow(`${roadmapBtn()}<button class="ver-badge ver-btn" data-act="devlog"><span class="ver-txt"><span>${SHOWN_VERSION}</span><span class="ver-new">What's new</span></span>${devlogUnseen() ? '<span class="ndot blink">1</span>' : ''}</button>`);
+const footerGrid = () => communityRow(`${roadmapBtn()}<button class="ver-badge ver-btn" data-act="devlog"><span class="ver-txt"><span>${isSupporter() ? '<b class="gold">★</b> ' : ''}${SHOWN_VERSION}</span><span class="ver-new">What's new</span></span>${devlogUnseen() ? '<span class="ndot blink">1</span>' : ''}</button>`);
 // After an update, the patch notes open by themselves once, for anyone who has used the app before (a first visit
 // just gets the red dot).
 function devlogAuto() {
@@ -25752,7 +25805,7 @@ render();
 // Low key: the Ko-fi link is there, the main button just goes back to the app. The card stays on the title screen.
 const THANKS_NOTICE = 'hlc:notice:thanks-month1';
 function thanksNotice(tries = 0) {
-  try { if (localStorage.getItem(THANKS_NOTICE)) return; } catch { return; }
+  try { if (localStorage.getItem(THANKS_NOTICE) || isSupporter()) return; } catch { return; }
   if (document.querySelector('.overlay')) { if (tries < 120) setTimeout(() => thanksNotice(tries + 1), 1000); return; }
   try { localStorage.setItem(THANKS_NOTICE, '1'); } catch { return; }
   countEvent('thanks-shown');
