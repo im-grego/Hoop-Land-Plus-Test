@@ -2794,3 +2794,5 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 .support-btn.on .ico, .support-btn.on .px { color: var(--gold); }
 .community3 + .community { margin-top: 8px; }
 @media (max-width: 380px) { .community3 { gap: 4px; } .community3 > .btn { padding-left: 3px; padding-right: 3px; gap: 4px; } .community3 > .btn .px { width: 1em; height: 1em; } }
+#supCode { background: var(--bg-dark); border: 2px solid var(--btn-edge); color: var(--text); font: inherit; padding: 0 10px; min-width: 0; border-radius: 0; }
+#supCode::placeholder { color: var(--text); opacity: .45; }

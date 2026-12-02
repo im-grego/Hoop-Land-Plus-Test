@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.216';
+const APP_VERSION = '0.365.217';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.216';
+const SHOWN_VERSION = '0.365.217';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4173,14 +4173,15 @@ screens.supporter = () => {
   const wall = state.supporters;
   if (!wall) fetchData(`data/supporters.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).then(j => { state.supporters = j.names || []; render(); }).catch(() => { state.supporters = []; render(); });
   layout({
-    title: 'Supporters',
+    title: isSupporter() ? 'Supporters' : 'Support',
     body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you${supporter.name ? `, <b>${esc(supporter.name)}</b>` : ''}! You're supporter <b>#${supporter.num}</b>. Your <b>Support</b> button at the bottom of the main screen now has a gold ★ and opens these perks. Your <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join" style="color:inherit;text-decoration:underline">Discord</a> comes with your code.</p></fieldset>
       <fieldset class="frame"><legend>App Icon</legend><p class="note small">Pick your home-screen icon, then tap the button below to put it on your home screen.</p>
         <div class="icon-pick">${APP_ICONS.map(([k, n]) => `<button class="icon-opt ${cur === k ? 'on' : ''}" data-act="pickIcon" data-k="${k}"><img src="${iconSrc(k)}" alt=""><span class="small">${n}</span></button>`).join('')}</div>
         <button class="btn focus" data-act="iconHow" style="margin-top:10px;width:100%"><span class="ico">📲</span> Get the ${esc(APP_ICONS.find(([k]) => k === cur)?.[1] || 'Classic')} Icon</button></fieldset>`
-    : `<fieldset class="frame"><legend>Supporter Code</legend><p class="note small">Supported on Ko-fi? Enter the code you were sent (like SUPPORTER-3942) for a ★ Supporter badge, custom app icons and a spot on the Supporters Wall. Supporters also get the <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join" style="color:inherit;text-decoration:underline">Discord</a>.</p>
-        <div class="grid2"><input id="supCode" class="input" placeholder="SUPPORTER-0000" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn focus" data-act="supRedeem">Unlock</button></div>
-        <a class="btn kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi" style="margin-top:8px"><span class="ico">☕</span> Support on Ko-fi</a></fieldset>`}
+    : `<fieldset class="frame"><legend>☕ Support</legend><p class="note small">Hoop Land Plus is free and always will be. A tip on Ko-fi helps keep it going, and supporters get a ★ Supporter badge, custom app icons, a spot on the Supporters Wall and the <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join" style="color:inherit;text-decoration:underline">Discord</a>.</p>
+        <a class="btn focus kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi"><span class="ico">☕</span> Support on Ko-fi</a></fieldset>
+      <fieldset class="frame"><legend>Already Tipped?</legend><p class="note small">Enter the code you were sent (like SUPPORTER-3942). Still waiting on it? It comes by Discord DM, usually within a day.</p>
+        <div class="grid2"><input id="supCode" class="input" placeholder="Your code" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn" data-act="supRedeem">Unlock</button></div></fieldset>`}
       <fieldset class="frame"><legend>Supporters Wall</legend>${!wall ? '<p class="note small muted">Loading…</p>' : wall.length
         ? `<div class="sup-wall">${wall.map(n => `<span class="sup-name">★ ${esc(n)}</span>`).join('')}</div>`
         : '<p class="note small">Nobody here yet. Supporters who want their name on the wall can say so in the Ko-fi message or the Discord.</p>'}
@@ -4281,10 +4282,9 @@ function communityRow(more = '') {
       <button class="btn" data-act="bugReport" aria-label="Report a bug"><span class="ico">🛠</span> Bugs</button>
     </div>${more ? `<div class="grid2 community">${more}</div>` : ''}`;
 }
-// Support: Ko-fi for anyone who hasn't supported yet; your perks once you have.
+// Support: the Supporters screen (Ko-fi and the code box before you've tipped; your perks after).
 actions.supportTap = () => {
-  if (isSupporter()) { go('supporter'); return; }
-  countEvent('kofi'); window.open(KOFI, '_blank', 'noopener');
+  go('supporter');
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-count="discord-join"]')) countEvent('discord-join'); if (e.target.closest('[data-count="kofi"]')) countEvent('kofi'); });
 // The roadmap: what's here, what's next, what's further out.
