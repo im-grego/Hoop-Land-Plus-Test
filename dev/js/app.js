@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.210';
+const APP_VERSION = '0.365.211';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.210';
+const SHOWN_VERSION = '0.365.211';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -4157,10 +4157,11 @@ screens.supporter = () => {
   if (!wall) fetchData(`data/supporters.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).then(j => { state.supporters = j.names || []; render(); }).catch(() => { state.supporters = []; render(); });
   layout({
     title: 'Supporters',
-    body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you${supporter.name ? `, <b>${esc(supporter.name)}</b>` : ''}! You're supporter <b>#${supporter.num}</b>. Your badge shows on the title screen and next to the version. Your <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join">Discord</a> comes with your code.</p></fieldset>
-      <fieldset class="frame"><legend>App Icon</legend><p class="note small">Pick your home-screen icon. On iPhone, tapping one walks you through adding it (your settings and progress come with you). On Android, it updates with the app or when you reinstall it.</p>
-        <div class="icon-pick">${APP_ICONS.map(([k, n]) => `<button class="icon-opt ${cur === k ? 'on' : ''}" data-act="pickIcon" data-k="${k}"><img src="${iconSrc(k)}" alt=""><span class="small">${n}</span></button>`).join('')}</div></fieldset>`
-    : `<fieldset class="frame"><legend>Supporter Code</legend><p class="note small">Supported on Ko-fi? Enter the code you were sent (like SUPPORTER-3942) for a ★ Supporter badge, custom app icons and a spot on the Supporters Wall. Supporters also get the <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join">Discord</a>.</p>
+    body: `${on ? `<fieldset class="frame"><legend>★ Supporter</legend><p class="note">Thank you${supporter.name ? `, <b>${esc(supporter.name)}</b>` : ''}! You're supporter <b>#${supporter.num}</b>. Your badge shows on the title screen and next to the version. Your <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join" style="color:inherit;text-decoration:underline">Discord</a> comes with your code.</p></fieldset>
+      <fieldset class="frame"><legend>App Icon</legend><p class="note small">Pick your home-screen icon, then tap the button below to put it on your home screen.</p>
+        <div class="icon-pick">${APP_ICONS.map(([k, n]) => `<button class="icon-opt ${cur === k ? 'on' : ''}" data-act="pickIcon" data-k="${k}"><img src="${iconSrc(k)}" alt=""><span class="small">${n}</span></button>`).join('')}</div>
+        <button class="btn focus" data-act="iconHow" style="margin-top:10px;width:100%"><span class="ico">📲</span> Get the ${esc(APP_ICONS.find(([k]) => k === cur)?.[1] || 'Classic')} Icon</button></fieldset>`
+    : `<fieldset class="frame"><legend>Supporter Code</legend><p class="note small">Supported on Ko-fi? Enter the code you were sent (like SUPPORTER-3942) for a ★ Supporter badge, custom app icons and a spot on the Supporters Wall. Supporters also get the <b>Supporter role</b> in the <a href="${DISCORD}" target="_blank" rel="noopener" data-count="discord-join" style="color:inherit;text-decoration:underline">Discord</a>.</p>
         <div class="grid2"><input id="supCode" class="input" placeholder="SUPPORTER-0000" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn focus" data-act="supRedeem">Unlock</button></div>
         <a class="btn kofi-btn" href="${KOFI}" target="_blank" rel="noopener" data-count="kofi" style="margin-top:8px"><span class="ico">☕</span> Support on Ko-fi</a></fieldset>`}
       <fieldset class="frame"><legend>Supporters Wall</legend>${!wall ? '<p class="note small muted">Loading…</p>' : wall.length
@@ -4171,13 +4172,22 @@ screens.supporter = () => {
 };
 actions.supRedeem = () => redeemSupporter(document.getElementById('supCode')?.value || '');
 const isHomeApp = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+// Tapping an icon just picks it: the highlight moves, nothing else on screen changes (no redraw, no message).
 actions.pickIcon = d => {
   try { localStorage.setItem(ICON_KEY, d.k); } catch { /* ignore */ }
-  applyAppIcon(); countEvent(`icon-${d.k}`); render();
-  if (!isIOS()) { toast('App icon set', 'It shows the next time the app updates or is reinstalled.'); return; }
-  if (!isHomeApp()) { toast('Icon ready', 'Now tap Share, then Add to Home Screen.'); return; }
-  const link = `${location.origin}${location.pathname}#sup=${supporter?.num || ''}&icon=${d.k}`;
-  const name = APP_ICONS.find(([k]) => k === d.k)?.[1] || d.k;
+  state.anchor = null; applyAppIcon(); countEvent(`icon-${d.k}`);
+  document.querySelectorAll('.icon-opt').forEach(b => b.classList.toggle('on', b.dataset.k === d.k));
+  const name = APP_ICONS.find(([k]) => k === d.k)?.[1] || d.k, go = document.querySelector('[data-act="iconHow"]');
+  if (go) go.lastChild.textContent = ` Get the ${name} Icon`;
+};
+// iPhone: the icon is set when the app is added from Safari, and deleting the app deletes its data, so add the new one
+// first (with a backup) and delete the old one last.
+actions.iconHow = () => {
+  let k = 'classic'; try { k = localStorage.getItem(ICON_KEY) || 'classic'; } catch { /* classic */ }
+  const name = APP_ICONS.find(([x]) => x === k)?.[1] || k;
+  if (!isIOS()) { toast(`${name} icon set`, 'It shows the next time the app updates or is reinstalled.'); return; }
+  if (!isHomeApp()) { toast(`${name} icon ready`, 'Now tap Share, then Add to Home Screen.'); return; }
+  const link = `${location.origin}${location.pathname}#sup=${supporter?.num || ''}&icon=${k}`;
   const o = overlay(`<p class="note"><b>Get the ${esc(name)} icon on iPhone</b></p>
     <p class="note small">iPhone sets an app's icon when it's added to the home screen. Add the new one first, and <b>don't delete this one until the end</b>: deleting it also deletes what it has saved.</p>
     <ol class="note small ios-steps">
