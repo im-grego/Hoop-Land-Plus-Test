@@ -81,9 +81,9 @@ import { presserQuestions, presserStories, promiseStories, leagueGram, teamSitua
 import { runCombine, hoopGram, DRILLS, MEASURES, inchStr, fracIn, fmtDrill, medicalFlag, combinePct, pctTier } from './predraft.js';
 import { BUILT_IN_APP_KEY, dropboxFetchShared, dropboxShareLink, dropboxUploadFixed, dropboxConfig, saveDropboxConfig, dropboxConnected, disconnectDropbox, dropboxAuthUrl, dropboxFinishAuth, dropboxUpload, dropboxPath, dropboxPut, dropboxGet } from './dropbox.js';
 
-const APP_VERSION = '0.365.219';
+const APP_VERSION = '0.365.220';
 // What players see: the public beta's own count. APP_VERSION stays the build number (cache, bug reports).
-const SHOWN_VERSION = '0.365.219';
+const SHOWN_VERSION = '0.365.220';
 // The dev log: what each release added, biggest first. Tapping the version opens it; a red dot marks a release
 // the player hasn't looked at yet.
 const DEVLOG = [
@@ -5503,6 +5503,7 @@ screens.main = () => {
           <div class="stack">
             <p class="note">Load a <b>Franchise</b> save from the end of the playoffs (Pre-Lottery) and run the whole offseason here: the lottery, the draft, free agency and player development. Export once at the end and load it back into Hoop Land. A save from later in the offseason picks up where it left off.</p>
             <button class="btn big focus" data-act="nav" data-to="start"><span class="ico">🏀</span> Start a Franchise</button>
+            ${careerOn() ? '<button class="btn big" data-act="nav" data-to="creator"><span class="ico">🧬</span> Create Your Player</button>' : ''}
             <label class="btn big"><span class="ico">📂</span> Load Season File
               <input type="file" id="fileInput"></label>
             ${dbxOn() ? linkLoadBox() : ''}
@@ -5575,6 +5576,10 @@ function crLoad() {
   crLoading = true;
   fetchData('data/creator/archetypes.json').then(r => r.json()).then(d => { crData = d; crLoading = false; render(); }).catch(() => { crLoading = false; toast('Couldn’t load the archetypes', 'Check your connection and try again.', 4000, true); });
 }
+const CR_SANDBOX_P = { id: -1, fn: 'Your', ln: 'Player', pos: 4, ht: 79, wt: 210, pot: 9, home: '', num: 0 };
+// The recruit the creator builds: the Career save's (before the showcase or just committed), or with no save loaded on
+// the test site, a blank one to try it with (Create Him then asks for a Career save).
+const crRecruit = () => (state.data ? CR.careerRecruit(state.data) : careerOn() ? { p: CR_SANDBOX_P, stage: 'sandbox' } : null);
 const creatorOn = () => careerOn() && !!CR.careerRecruit(state.data);
 function creatorCard() {
   if (!state.data || !creatorOn()) return '';
@@ -5590,9 +5595,10 @@ const crO = () => (state.cp ||= {});
 const CR_GRP = { LAY: 'fin', DNK: 'fin', INS: 'fin', MID: 'sho', TPT: 'sho', FTS: 'sho', DRB: 'pla', PAS: 'pla', ORE: 'pla', DRE: 'def', STL: 'def', BLK: 'def', SPD: 'phy', STR: 'phy', STM: 'phy' };
 const CR_NAMES = { LAY: 'Layup', DNK: 'Dunking', INS: 'Inside Shooting', MID: 'Mid Range', TPT: 'Three Point', FTS: 'Free Throw', DRB: 'Dribbling', PAS: 'Passing', ORE: 'Off. Rebounding', DRE: 'Def. Rebounding', STL: 'Stealing', BLK: 'Blocking', SPD: 'Speed', STR: 'Strength', STM: 'Stamina' };
 screens.creator = () => {
-  const r = CR.careerRecruit(state.data);
+  const r = crRecruit();
   if (!r) { goHome(); return; }
   if (!crData) { crLoad(); layout({ title: 'Create Your Player', body: '<div class="spinner"></div><p class="note center">Getting the archetypes…</p>' }); return; }
+  if (state.cp?.pid === -1 && r.p.id !== -1 && state.cp.v === 2) state.cp = { ...state.cp, pid: r.p.id };   // a sandbox build carries over to the save's recruit
   const o = state.cp?.pid === r.p.id && state.cp.v === 2 ? state.cp : (state.cp = { pid: r.p.id, ...crDefaults(r.p) });
   const fits = CR.archsFor(crData, o.slot);
   if (!fits.some(a => a.id === o.arch)) o.arch = fits[0].id;
@@ -5681,7 +5687,7 @@ actions.cpAuto = () => { crO().spent = null; render(); cpWarn(); };
 actions.cpClear = () => { crO().spent = {}; render(); cpWarn(); };
 // Past his potential or out of room to grow: say so once, when he crosses the line.
 function cpWarn() {
-  const r = CR.careerRecruit(state.data), o = state.cp; if (!r || !o || !crData) return;
+  const r = crRecruit(), o = state.cp; if (!r || !o || !crData) return;
   const b = CR.build(crData, o), msg = [];
   if (b.pastPot && !o.warnPot) msg.push(`<b>Past his potential.</b> Some of his ratings are above their ceiling: his ${'★'.repeat(Math.floor(o.pot / 2))}${o.pot % 2 ? '½' : ''} potential won't take them any higher. There's no more room for progression there.`);
   if (b.noRoom && !o.warnRoom) msg.push(`<b>No more room for progression.</b> He starts at his ceiling (Lv ${b.lvNow}): games, practice and upgrade points have nothing left to raise.`);
@@ -5693,8 +5699,9 @@ actions.cpSkill = d => { const o = crO(); o.skills ||= []; const i = o.skills.fi
 actions.cpSkillLv = d => { const o = crO(), x = (o.skills || []).find(y => y.id === d.id); if (x) x.level = Math.max(1, Math.min(SKILL_MAX_LEVEL, x.level + +d.d)); render(); };
 $app.addEventListener('change', e => { const k = e.target.dataset?.cp; if (!k || !state.cp) return; state.cp[k] = e.target.value; render(); });
 actions.cpApply = async () => {
-  const r = CR.careerRecruit(state.data), o = state.cp;
+  const r = crRecruit(), o = state.cp;
   if (!r || !o || !crData) return;
+  if (r.stage === 'sandbox') { choiceBox('<b>Your build is saved here.</b><br><br>To put him in the game, load a <b>Career</b> save from before the showcase game (or just after committing): open Create Your Player from there and he\'s waiting, then tap Create Him.', [['ok', 'Got It', 'focus']]); return; }
   const b = CR.build(crData, o);
   if (!(await confirmBox(`Create <b>${esc(`${o.fn} ${o.ln}`)}</b>, a ${esc(b.name)} (Lv ${b.lvNow}, ceiling ${b.lvCeil})? His ratings, potential, position and body replace the ones from the game's creator.`, 'Create Him'))) return;
   checkpoint('Create your player');
