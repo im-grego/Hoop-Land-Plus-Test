@@ -21,6 +21,8 @@ button.gold { border-color: var(--gold); } .muted { opacity: .75; font-size: 14p
 <div class="card hide" id="makeCard">
   <label for="name">Supporter's name (shows on their badge, 24 letters max)</label>
   <input id="name" maxlength="24" placeholder="e.g. Grego" autocomplete="off">
+  <label for="site">The link opens</label>
+  <select id="site" style="width:100%;padding:10px;font:inherit;border:2px solid var(--edge);background:#082c66;color:var(--text)"><option value="live">The app (hooplandplus.com)</option><option value="test">The test site (for trying it yourself)</option></select>
   <button id="make" class="gold">Make Code</button>
   <div id="out" class="hide">
     <label>Message to send them</label><textarea id="msg" readonly></textarea><button id="copyMsg">Copy Message</button>
@@ -30,7 +32,7 @@ button.gold { border-color: var(--gold); } .muted { opacity: .75; font-size: 14p
   <button id="forget" style="background:none;border-color:#ff8a8a">Forget key on this device</button>
 </div>
 <script>
-const SITE = 'https://hooplandplus.com/';
+const SITES = { live: 'https://hooplandplus.com/', test: 'https://im-grego.github.io/hoop-land-plus-test/' };
 const $ = id => document.getElementById(id);
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const store = { get() { try { return localStorage.getItem('hlp-sup-key'); } catch { return null; } }, set(v) { try { v ? localStorage.setItem('hlp-sup-key', v) : localStorage.removeItem('hlp-sup-key'); } catch {} } };
@@ -45,7 +47,7 @@ $('make').onclick = async () => {
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await keyOf(store.get()), new TextEncoder().encode(body));
   const code = `${body}.${b64u(sig)}`;
   $('code').value = code; $('cid').textContent = id;
-  $('msg').value = `Thank you so much for supporting Hoop Land Plus, ${name}! Tap this link to unlock your supporter badge and app icons:\n${SITE}#sup=${code}\n\n(Or paste this code on the Supporters screen: ${code})`;
+  $('msg').value = `Thank you so much for supporting Hoop Land Plus, ${name}! Tap this link to unlock your supporter badge and app icons:\n${SITES[$('site').value]}#sup=${code}\n\n(Or paste this code on the Supporters screen: ${code})`;
   $('out').classList.remove('hide');
 };
 const copy = async (id, btn) => { try { await navigator.clipboard.writeText($(id).value); } catch { $(id).select(); document.execCommand('copy'); } const t = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => (btn.textContent = t), 1200); };
