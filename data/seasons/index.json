@@ -163,6 +163,33 @@
               "ppg": 36.6
             }
           }
+        },
+        {
+          "date": "2026-12-26",
+          "file": "data/seasons/2026-27/2026-12-26.txt.gz",
+          "through": "2026-12-25",
+          "opening": false,
+          "injuries": true,
+          "days": 99,
+          "snap": {
+            "east": {
+              "team": "BOS",
+              "name": "Boston Celtics",
+              "w": 24,
+              "l": 8
+            },
+            "west": {
+              "team": "SAS",
+              "name": "San Antonio Spurs",
+              "w": 27,
+              "l": 7
+            },
+            "ppg": {
+              "name": "Luka Doncic",
+              "team": "LAL",
+              "ppg": 36
+            }
+          }
         }
       ],
       "rosterUpdate": {
